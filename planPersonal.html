@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mi Plan de Crecimiento v2.1</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Chosen Palette: Calm Neutrals -->
+    <!-- Application Structure Plan: Se ha diseñado un panel de control personal (Life Dashboard) con navegación por pestañas para separar las áreas clave de la vida del usuario (Carrera, Finanzas, Bienestar, Metas). Esta estructura temática, en lugar de lineal, permite al usuario enfocarse en un área a la vez sin sentirse abrumado. El 'Panel Principal' ofrece una vista rápida de las métricas más importantes y una pirámide de Maslow interactiva que conecta las acciones diarias con necesidades psicológicas más profundas, proporcionando un marco conceptual motivador. El flujo de usuario es simple: navegar a una sección, interactuar con sus herramientas (trackers, gráficos, listas) para registrar progreso y tomar decisiones, y obtener una visión clara de su situación actual. Se eligió esta estructura porque aborda directamente los múltiples y concurrentes desafíos del usuario de una manera organizada y manejable. -->
+    <!-- Visualization & Content Choices: 
+        - Pirámide de Maslow: Info -> Necesidades Humanas; Goal -> Organizar/Relacionar; Viz -> Diagrama HTML/CSS interactivo; Interaction -> Clic para resaltar metas y cambiar de pestaña automáticamente; Justification -> Provee un "porqué" conceptual a las tareas y mejora la navegación; Method -> HTML/Tailwind/JS.
+        - Presupuesto Mensual: Info -> Distribución de Ingresos ($14k); Goal -> Informar/Comparar; Viz -> Gráfico de Anillo (Doughnut); Interaction -> Hover para ver detalles; Justification -> Muestra claramente las proporciones del gasto, especialmente la deuda; Library -> Chart.js (Canvas).
+        - Ahorro para Viaje: Info -> Progreso hacia meta financiera; Goal -> Informar/Motivar; Viz -> Barra de progreso; Interaction -> Actualización dinámica con inputs; Justification -> Simple y visualmente gratificante; Method -> HTML/Tailwind/JS.
+        - Matriz de Decisión Laboral: Info -> Pros/Contras de cambiar de trabajo; Goal -> Organizar/Comparar; Viz -> Listas en dos columnas; Interaction -> Añadir/Eliminar elementos dinámicamente; Justification -> Ayuda a externalizar y clarificar una decisión compleja; Method -> HTML/Tailwind/JS.
+        - Tracker de Hábitos: Info -> Consistencia en rutinas de bienestar; Goal -> Organizar/Seguimiento; Viz -> Rejilla de checkboxes dinámica por semana; Interaction -> Marcar progreso diario, navegar semanas; Justification -> Fomenta la consistencia en pequeñas acciones a lo largo del tiempo; Method -> HTML/Tailwind/JS.
+    -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #f8fafc; }
+        .nav-active { border-bottom: 2px solid #14b8a6; color: #0f766e; font-weight: 600; }
+        .nav-item { cursor: pointer; padding: 8px 16px; color: #475569; transition: all 0.2s ease-in-out; border-bottom: 2px solid transparent; }
+        .nav-item:hover { color: #14b8a6; }
+        .card { background-color: white; border-radius: 0.75rem; box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1); padding: 1.5rem; margin-bottom: 1.5rem; }
+        .pyramid-level { clip-path: polygon(50% 0%, 100% 100%, 0% 100%); transition: all 0.3s ease; cursor: pointer; }
+        .pyramid-level.highlight { transform: scale(1.05); filter: brightness(1.1); }
+        .goal-card.highlight { outline: 3px solid #14b8a6; box-shadow: 0 10px 15px -3px rgb(20 184 166 / 0.2), 0 4px 6px -4px rgb(20 184 166 / 0.2); }
+        .chart-container { position: relative; width: 100%; max-width: 400px; margin-left: auto; margin-right: auto; height: auto; max-height: 400px; }
+        input[type="text"], input[type="number"] { width: 100%; padding: 0.5rem 0.75rem; border-radius: 0.375rem; border: 1px solid #cbd5e1; }
+        .btn { background-color: #14b8a6; color: white; font-weight: 600; padding: 0.5rem 1rem; border-radius: 0.375rem; transition: background-color 0.2s; }
+        .btn:hover { background-color: #0d9488; }
+        .btn-secondary { background-color: #f1f5f9; color: #475569; border: 1px solid #e2e8f0; }
+        .btn-secondary:hover { background-color: #e2e8f0; }
+        .delete-btn { cursor: pointer; color: #94a3b8; font-weight: bold; margin-left: 8px; }
+        .delete-btn:hover { color: #ef4444; }
+    </style>
+</head>
+<body class="text-slate-800">
+
+    <header class="bg-white shadow-sm sticky top-0 z-10">
+        <nav class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <h1 class="text-xl font-bold text-teal-600">Mi Plan de Crecimiento v2.1</h1>
+                <div class="hidden sm:flex sm:space-x-4">
+                    <a data-target="panel" class="nav-item nav-active">Panel Principal</a>
+                    <a data-target="carrera" class="nav-item">Carrera</a>
+                    <a data-target="finanzas" class="nav-item">Finanzas</a>
+                    <a data-target="bienestar" class="nav-item">Bienestar</a>
+                </div>
+            </div>
+             <div class="sm:hidden flex justify-around p-2 border-t">
+                <a data-target="panel" class="nav-item nav-active text-xs">Principal</a>
+                <a data-target="carrera" class="nav-item text-xs">Carrera</a>
+                <a data-target="finanzas" class="nav-item text-xs">Finanzas</a>
+                <a data-target="bienestar" class="nav-item text-xs">Bienestar</a>
+            </div>
+        </nav>
+    </header>
+
+    <main class="max-w-5xl mx-auto p-4 sm:p-6 lg:p-8">
+        <!-- Panel Principal -->
+        <section id="panel" class="content-section">
+            <div class="card text-center">
+                <h2 class="text-2xl font-bold mb-2">¡Bienvenido a tu centro de mando!</h2>
+                <p class="text-slate-600">Aquí tienes una visión general de tu progreso. Define tu enfoque para la semana y mantén la motivación alta. Todo se guarda automáticamente.</p>
+            </div>
+            
+            <div class="grid md:grid-cols-3 gap-6 mb-6">
+                <div class="card">
+                    <h3 class="font-bold text-lg mb-2">🗓️ Enfoque de la Semana</h3>
+                    <input type="text" id="focus1" class="mb-2 text-sm focus-input" placeholder="Prioridad #1...">
+                    <input type="text" id="focus2" class="mb-2 text-sm focus-input" placeholder="Prioridad #2...">
+                    <input type="text" id="focus3" class="text-sm focus-input" placeholder="Prioridad #3...">
+                </div>
+                <div class="card text-center">
+                    <h3 class="font-bold text-lg mb-2">Decisión Laboral</h3>
+                    <p class="text-5xl font-bold" id="countdown">--</p>
+                    <p class="text-slate-500">días hasta Diciembre 2025</p>
+                </div>
+                 <div class="card text-center">
+                    <h3 class="font-bold text-lg mb-2">Meta de Ahorro: Playa 🌴</h3>
+                    <p class="text-5xl font-bold" id="savings-percentage">0%</p>
+                    <p class="text-slate-500">del objetivo completado</p>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3 class="text-xl font-bold text-center mb-4">Pirámide de Necesidades y Metas</h3>
+                <p class="text-center text-slate-600 mb-6">Usa esta pirámide como guía. Haz clic en un nivel para ver cómo tus metas actuales se conectan con tus necesidades fundamentales y navegar directamente a ellas.</p>
+                <div class="flex justify-center items-end" style="height: 400px;">
+                    <div class="w-full max-w-lg flex flex-col items-center">
+                        <div data-level="autorrealizacion" class="pyramid-level bg-purple-400 w-1/5 h-16 flex items-center justify-center text-center text-white font-bold text-xs p-1">Autorrealización</div>
+                        <div data-level="estima" class="pyramid-level bg-blue-400 w-2/5 h-20 flex items-center justify-center text-center text-white font-bold text-xs p-1">Estima</div>
+                        <div data-level="social" class="pyramid-level bg-green-400 w-3/5 h-24 flex items-center justify-center text-center text-white font-bold text-sm p-2">Afiliación</div>
+                        <div data-level="seguridad" class="pyramid-level bg-yellow-400 w-4/5 h-28 flex items-center justify-center text-center text-white font-bold p-2">Seguridad</div>
+                        <div data-level="fisiologico" class="pyramid-level bg-red-400 w-full h-32 flex items-center justify-center text-center text-white font-bold p-2">Fisiológico</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+        
+        <!-- Carrera -->
+        <section id="carrera" class="content-section" style="display: none;">
+             <div class="card goal-card" data-pyramid="autorrealizacion estima">
+                <h2 class="text-2xl font-bold mb-4">🚀 Plan de Carrera Profesional</h2>
+                <p class="text-slate-600 mb-6">Tu trabajo actual te consume mucho tiempo y energía. El objetivo es encontrar una oportunidad que mejore tu calidad de vida, te permita crecer y esté más cerca de casa. Usa esta sección para tomar la mejor decisión y organizar tu búsqueda.</p>
+                
+                <h3 class="text-xl font-semibold mb-4">Matriz de Decisión: ¿Quedarme o Buscar Ahora?</h3>
+                <div class="grid md:grid-cols-2 gap-6">
+                    <div>
+                        <h4 class="font-bold text-lg text-green-700 mb-2">✅ Quedarme hasta Diciembre</h4>
+                        <ul id="pros-stay" class="list-disc pl-5 text-slate-700 space-y-1"></ul>
+                        <div class="flex mt-2">
+                            <input type="text" id="pro-stay-input" class="text-sm flex-grow" placeholder="Añadir pro...">
+                            <button onclick="addDecisionItem('stay')" class="btn ml-2 text-sm">Añadir</button>
+                        </div>
+                    </div>
+                    <div>
+                        <h4 class="font-bold text-lg text-blue-700 mb-2">🔎 Buscar un nuevo trabajo ahora</h4>
+                        <ul id="pros-leave" class="list-disc pl-5 text-slate-700 space-y-1"></ul>
+                         <div class="flex mt-2">
+                            <input type="text" id="pro-leave-input" class="text-sm flex-grow" placeholder="Añadir pro...">
+                            <button onclick="addDecisionItem('leave')" class="btn ml-2 text-sm">Añadir</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Finanzas -->
+        <section id="finanzas" class="content-section" style="display: none;">
+            <div class="card goal-card" data-pyramid="seguridad">
+                <h2 class="text-2xl font-bold mb-4">💰 Salud Financiera</h2>
+                <p class="text-slate-600 mb-6">Actualmente, los gastos hormiga y la tarjeta de crédito consumen gran parte de tu sueldo de $14,000 libres. El objetivo es tomar control, reducir deudas y empezar a ahorrar para tus metas, como el viaje a la playa en Enero.</p>
+                <div class="grid md:grid-cols-2 gap-8">
+                    <div>
+                        <h3 class="text-xl font-semibold mb-4 text-center">Presupuesto Mensual Estimado</h3>
+                        <div class="chart-container">
+                            <canvas id="budgetChart"></canvas>
+                        </div>
+                    </div>
+                    <div>
+                        <h3 class="text-xl font-semibold mb-4">Ahorro para el Viaje a la Playa</h3>
+                        <div class="space-y-4">
+                            <div>
+                                <label for="savings-goal" class="font-medium">Meta de Ahorro ($)</label>
+                                <input type="number" id="savings-goal">
+                            </div>
+                            <div>
+                                <label for="savings-current" class="font-medium">Ahorrado hasta ahora ($)</label>
+                                <input type="number" id="savings-current">
+                            </div>
+                        </div>
+                        <div class="mt-6">
+                            <div class="w-full bg-slate-200 rounded-full h-6">
+                                <div id="savings-progress-bar" class="bg-teal-500 h-6 rounded-full text-center text-white text-sm flex items-center justify-center" style="width: 0%;">
+                                    0%
+                                </div>
+                            </div>
+                        </div>
+                        <div class="card mt-6 goal-card" data-pyramid="seguridad social">
+                           <div class="flex justify-between items-center">
+                                <h3 class="text-xl font-semibold">🔪 Reductor de Gastos Hormiga</h3>
+                                <button id="clear-expenses-btn" class="btn btn-secondary text-xs">Limpiar</button>
+                            </div>
+                            <div class="flex my-2">
+                                <input type="text" id="expense-name" placeholder="Ej: Café, Papitas..." class="text-sm mr-2">
+                                <input type="number" id="expense-amount" placeholder="$" class="text-sm w-24">
+                            </div>
+                            <button id="add-expense-btn" class="btn w-full">Registrar Gasto</button>
+                            <div class="mt-4">
+                                <h4 class="font-bold">Total Gastado: $<span id="total-expenses">0</span></h4>
+                                <ul id="expense-list" class="text-sm text-slate-600 mt-2 h-24 overflow-y-auto"></ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Bienestar -->
+        <section id="bienestar" class="content-section" style="display: none;">
+            <div class="card goal-card" data-pyramid="fisiologico estima">
+                 <h2 class="text-2xl font-bold mb-4">❤️ Bienestar Físico y Mental</h2>
+                <p class="text-slate-600 mb-6">La falta de tiempo y energía es tu principal obstáculo para bajar de peso y sentirte mejor. El objetivo es integrar pequeñas rutinas sostenibles en tu día a día. No necesitas horas en el gimnasio, solo consistencia.</p>
+                
+                <h3 class="text-xl font-semibold mb-4">Tracker de Hábitos Semanales</h3>
+                <div class="flex items-center justify-between mb-4">
+                    <button id="prev-week" class="btn btn-secondary">‹ Ant</button>
+                    <h4 id="week-range" class="font-bold text-center"></h4>
+                    <button id="next-week" class="btn btn-secondary">Sig ›</button>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-center">
+                        <thead>
+                            <tr class="border-b" id="habits-header"></tr>
+                        </thead>
+                        <tbody id="habits-body"></tbody>
+                    </table>
+                </div>
+
+                <div class="mt-8">
+                    <h3 class="text-xl font-semibold mb-2">Ideas para Ejercicio con Poco Tiempo</h3>
+                    <ul class="list-disc pl-5 text-slate-700 space-y-1">
+                        <li><strong>Rutina HIIT de 15 min:</strong> Busca en YouTube "15 min HIIT no equipment".</li>
+                        <li><strong>Caminata Rápida:</strong> 20-30 minutos cerca de casa escuchando música o un podcast.</li>
+                        <li><strong>Rutina de fuerza con peso corporal:</strong> 3 series de sentadillas, lagartijas y planchas.</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        // --- DATA MANAGEMENT ---
+        let appData;
+        let currentWeekDate = new Date();
+        const habitsConfig = [
+            { id: 'nutrition', name: 'Seguir plan de Nutriólogo' },
+            { id: 'exercise', name: 'Ejercicio (15-30 min)' },
+            { id: 'sleep', name: 'Dormir 7+ horas' }
+        ];
+
+        const defaultData = {
+            focus: ['', '', ''],
+            decisionMatrix: {
+                stay: ['Recibir prestaciones (aguinaldo)', 'Recibir caja de ahorro', 'Más experiencia en el CV (1 año)'],
+                leave: ['Reducir 4 horas de transporte diarias', 'Más tiempo y energía para ejercicio', 'Posiblemente mejor sueldo', 'Mejorar calidad de vida']
+            },
+            savings: { goal: 8000, current: 500 },
+            expenses: { total: 0, items: [] },
+            habits: {} // format: 'YYYY-MM-DD': { nutrition: true, exercise: false, ... }
+        };
+
+        function saveData() {
+            localStorage.setItem('growthPlanData', JSON.stringify(appData));
+        }
+
+        function loadData() {
+            const savedData = localStorage.getItem('growthPlanData');
+            appData = savedData ? JSON.parse(savedData) : JSON.parse(JSON.stringify(defaultData));
+        }
+
+        // --- UI INITIALIZATION & RENDERING ---
+        document.addEventListener('DOMContentLoaded', () => {
+            loadData();
+            setupNavigation();
+            updateCountdown();
+            renderAll();
+            setupEventListeners();
+        });
+
+        function renderAll() {
+            renderFocus();
+            renderSavingsTracker();
+            renderDecisionMatrix();
+            renderExpenses();
+            renderHabitTracker(currentWeekDate);
+            renderBudgetChart();
+        }
+
+        function setupNavigation() {
+            const navLinks = document.querySelectorAll('.nav-item');
+            navLinks.forEach(link => {
+                link.addEventListener('click', () => {
+                    const targetId = link.getAttribute('data-target');
+                    switchToTab(targetId);
+                });
+            });
+        }
+        
+        // --- NEW FUNCTION: Centralized tab switching ---
+        function switchToTab(targetId) {
+            const navLinks = document.querySelectorAll('.nav-item');
+            const sections = document.querySelectorAll('.content-section');
+            
+            navLinks.forEach(nav => nav.classList.remove('nav-active'));
+            document.querySelectorAll(`.nav-item[data-target="${targetId}"]`).forEach(l => l.classList.add('nav-active'));
+            sections.forEach(s => s.style.display = s.id === targetId ? 'block' : 'none');
+        }
+
+        function renderFocus() {
+            document.querySelectorAll('.focus-input').forEach((input, index) => {
+                input.value = appData.focus[index] || '';
+            });
+        }
+        
+        function renderSavingsTracker() {
+            const { goal, current } = appData.savings;
+            document.getElementById('savings-goal').value = goal;
+            document.getElementById('savings-current').value = current;
+            let percentage = (goal > 0) ? Math.min((current / goal) * 100, 100) : 0;
+            const percentageText = percentage.toFixed(0) + '%';
+            
+            const progressBar = document.getElementById('savings-progress-bar');
+            progressBar.style.width = percentageText;
+            progressBar.textContent = percentageText;
+            document.getElementById('savings-percentage').textContent = percentageText;
+        }
+
+        function renderDecisionMatrix() {
+            const lists = { stay: document.getElementById('pros-stay'), leave: document.getElementById('pros-leave') };
+            lists.stay.innerHTML = '';
+            lists.leave.innerHTML = '';
+
+            appData.decisionMatrix.stay.forEach((item, index) => {
+                lists.stay.appendChild(createDecisionItem(item, 'stay', index));
+            });
+            appData.decisionMatrix.leave.forEach((item, index) => {
+                lists.leave.appendChild(createDecisionItem(item, 'leave', index));
+            });
+        }
+
+        function createDecisionItem(text, type, index) {
+            const li = document.createElement('li');
+            li.innerHTML = `${text} <span class="delete-btn" onclick="removeDecisionItem('${type}', ${index})">×</span>`;
+            return li;
+        }
+
+        function renderExpenses() {
+            const expenseList = document.getElementById('expense-list');
+            expenseList.innerHTML = '';
+            appData.expenses.items.forEach(item => {
+                const li = document.createElement('li');
+                li.textContent = `${item.name}: $${item.amount.toFixed(2)} (${new Date(item.date).toLocaleDateString()})`;
+                expenseList.appendChild(li);
+            });
+            document.getElementById('total-expenses').textContent = appData.expenses.total.toFixed(2);
+        }
+
+        function renderHabitTracker(date) {
+            const weekStart = getWeekStart(date);
+            const header = document.getElementById('habits-header');
+            const body = document.getElementById('habits-body');
+            header.innerHTML = '<th class="p-2 font-medium text-left">Hábito</th>';
+            body.innerHTML = '';
+            
+            const dates = [];
+            for (let i = 0; i < 6; i++) { // Lunes a Sábado
+                const day = new Date(weekStart);
+                day.setDate(weekStart.getDate() + i);
+                dates.push(day);
+                const th = document.createElement('th');
+                th.innerHTML = `${day.toLocaleDateString('es-ES', { weekday: 'short' }).charAt(0)}<br>${day.getDate()}`;
+                header.appendChild(th);
+            }
+            
+            document.getElementById('week-range').textContent = 
+                `${dates[0].toLocaleDateString('es-ES', {day: 'numeric', month: 'short'})} - ${dates[5].toLocaleDateString('es-ES', {day: 'numeric', month: 'short'})}`;
+            
+            habitsConfig.forEach(habit => {
+                const tr = document.createElement('tr');
+                tr.className = 'border-b';
+                tr.innerHTML = `<td class="p-2 text-left font-medium">${habit.name}</td>`;
+                dates.forEach(day => {
+                    const td = document.createElement('td');
+                    const input = document.createElement('input');
+                    input.type = 'checkbox';
+                    const dateString = day.toISOString().split('T')[0];
+                    input.checked = appData.habits[dateString] && appData.habits[dateString][habit.id];
+                    input.onchange = () => toggleHabit(dateString, habit.id);
+                    td.appendChild(input);
+                    tr.appendChild(td);
+                });
+                body.appendChild(tr);
+            });
+        }
+        
+        let budgetChart;
+        function renderBudgetChart() {
+            const ctx = document.getElementById('budgetChart').getContext('2d');
+            const budgetData = {
+                labels: ['Pago Tarjeta', 'Transporte', 'Comida/Salidas', 'Ahorro Viaje', 'Otros'],
+                datasets: [{
+                    label: 'Distribución de Gastos Mensuales',
+                    data: [6000, 2000, 3000, 1500, 1500],
+                    backgroundColor: ['#fb7185', '#fdba74', '#818cf8', '#4ade80', '#94a3b8'],
+                    hoverOffset: 4
+                }]
+            };
+            if(budgetChart) budgetChart.destroy();
+            budgetChart = new Chart(ctx, {
+                type: 'doughnut', data: budgetData,
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'top' }, tooltip: { callbacks: { label: (c) => `${c.label}: ${new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(c.parsed)}`}}}}
+            });
+        }
+
+
+        // --- EVENT HANDLERS & LOGIC ---
+        function setupEventListeners() {
+            // Focus
+            document.querySelectorAll('.focus-input').forEach((input, index) => {
+                input.addEventListener('input', (e) => {
+                    appData.focus[index] = e.target.value;
+                    saveData();
+                });
+            });
+            // Savings
+            document.getElementById('savings-goal').addEventListener('input', (e) => { appData.savings.goal = parseFloat(e.target.value) || 0; saveData(); renderSavingsTracker(); });
+            document.getElementById('savings-current').addEventListener('input', (e) => { appData.savings.current = parseFloat(e.target.value) || 0; saveData(); renderSavingsTracker(); });
+            // Expenses
+            document.getElementById('add-expense-btn').addEventListener('click', addExpense);
+            document.getElementById('clear-expenses-btn').addEventListener('click', clearExpenses);
+            // Habits
+            document.getElementById('prev-week').addEventListener('click', () => { currentWeekDate.setDate(currentWeekDate.getDate() - 7); renderHabitTracker(currentWeekDate); });
+            document.getElementById('next-week').addEventListener('click', () => { currentWeekDate.setDate(currentWeekDate.getDate() + 7); renderHabitTracker(currentWeekDate); });
+            // Pyramid
+            document.querySelectorAll('.pyramid-level').forEach(level => level.addEventListener('click', (e) => togglePyramidHighlight(e.currentTarget)));
+        }
+        
+        function addDecisionItem(type) {
+            const input = document.getElementById(`pro-${type}-input`);
+            const text = input.value.trim();
+            if (text) {
+                appData.decisionMatrix[type].push(text);
+                saveData();
+                renderDecisionMatrix();
+                input.value = '';
+            }
+        }
+
+        function removeDecisionItem(type, index) {
+            appData.decisionMatrix[type].splice(index, 1);
+            saveData();
+            renderDecisionMatrix();
+        }
+
+        function addExpense() {
+            const nameInput = document.getElementById('expense-name');
+            const amountInput = document.getElementById('expense-amount');
+            const name = nameInput.value.trim();
+            const amount = parseFloat(amountInput.value);
+            if (name && !isNaN(amount) && amount > 0) {
+                appData.expenses.items.push({ name, amount, date: new Date().toISOString() });
+                appData.expenses.total += amount;
+                saveData();
+                renderExpenses();
+                nameInput.value = ''; amountInput.value = '';
+            }
+        }
+
+        function clearExpenses() {
+            if(confirm('¿Seguro que quieres borrar todos los gastos hormiga?')) {
+                appData.expenses = { total: 0, items: [] };
+                saveData();
+                renderExpenses();
+            }
+        }
+        
+        function toggleHabit(dateString, habitId) {
+            if (!appData.habits[dateString]) appData.habits[dateString] = {};
+            appData.habits[dateString][habitId] = !appData.habits[dateString][habitId];
+            saveData();
+        }
+
+        // --- UPDATED FUNCTION: Now switches tabs ---
+        function togglePyramidHighlight(level) {
+            const levelName = level.dataset.level;
+            const isActive = level.classList.contains('highlight');
+            
+            document.querySelectorAll('.pyramid-level').forEach(l => l.classList.remove('highlight'));
+            document.querySelectorAll('.goal-card').forEach(c => c.classList.remove('highlight'));
+            
+            if (!isActive) {
+                level.classList.add('highlight');
+                document.querySelectorAll('.goal-card').forEach(card => {
+                    if (card.dataset.pyramid && card.dataset.pyramid.includes(levelName)) {
+                        card.classList.add('highlight');
+                    }
+                });
+
+                // Find the first highlighted card and switch to its tab
+                const firstHighlightedCard = document.querySelector('.goal-card.highlight');
+                if (firstHighlightedCard) {
+                    const parentSection = firstHighlightedCard.closest('.content-section');
+                    if (parentSection) {
+                        switchToTab(parentSection.id);
+                    }
+                }
+            }
+        }
+        
+        function updateCountdown() {
+            const decFirst = new Date('2025-12-01T00:00:00');
+            const diffDays = Math.ceil((decFirst - new Date()) / (1000 * 60 * 60 * 24));
+            document.getElementById('countdown').textContent = diffDays > 0 ? diffDays : '0';
+        }
+
+        // --- UTILITY FUNCTIONS ---
+        function getWeekStart(d) {
+            d = new Date(d);
+            const day = d.getDay();
+            const diff = d.getDate() - day + (day === 0 ? -6 : 1); // adjust when day is sunday
+            return new Date(d.setDate(diff));
+        }
+    </script>
+</body>
+</html>
+
